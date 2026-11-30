@@ -1,5 +1,7 @@
 # ---- مرحله‌ی ۱: build رابط کاربری React ----
-FROM node:20-slim AS client-build
+# تصویر پایه قابل تغییر است (مثلاً وقتی Docker Hub از سرور در دسترس نیست: NODE_IMAGE=<آینه>/library/node:20-slim)
+ARG NODE_IMAGE=node:20-slim
+FROM ${NODE_IMAGE} AS client-build
 WORKDIR /client
 COPY client/package.json client/package-lock.json ./
 RUN npm ci --legacy-peer-deps
@@ -7,7 +9,7 @@ COPY client/ ./
 RUN npm run build
 
 # ---- مرحله‌ی ۲: سرویس اصلی (Express + SQLite + LDAP) ----
-FROM node:20-slim
+FROM ${NODE_IMAGE}
 
 # tzdata لازم است تا ساعت داخل کانتینر با منطقه‌ی زمانی ایران (برای زمان‌بندی
 # بکاپ خودکار نیمه‌شب) درست تنظیم شود. DEBIAN_FRONTEND=noninteractive و TZ از

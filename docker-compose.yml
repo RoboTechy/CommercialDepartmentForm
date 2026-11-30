@@ -1,6 +1,9 @@
 services:
   web:
-    build: .
+    build:
+      context: .
+      args:
+        NODE_IMAGE: ${NODE_IMAGE:-node:20-slim}
     # مقادیر حساس (SESSION_SECRET, LDAP_BIND_PASSWORD) هرگز اینجا نوشته نمی‌شوند؛
     # از فایل .env (که هرگز کامیت نمی‌شود) خوانده می‌شوند
     env_file:
