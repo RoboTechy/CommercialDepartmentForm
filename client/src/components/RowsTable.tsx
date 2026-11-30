@@ -56,6 +56,16 @@ export function applyColumnFilters(rows: DbRow[], filters: Record<string, string
         return true;
       }
       if (key === 'id') return norm(row.id).includes(norm(val));
+      // بازه‌ی تاریخ: «از تاریخ» (key__from) و «تا تاریخ» (key__to)؛ تاریخ‌ها YYYY/MM/DD هستند و مقایسه‌ی متنی درست است
+      if (key.endsWith('__from') || key.endsWith('__to')) {
+        const isFrom = key.endsWith('__from');
+        const fieldKey = key.slice(0, key.length - (isFrom ? 6 : 4));
+        const d = toLatinDigits(((row as any)[fieldKey] ?? '').toString()).trim();
+        if (!d) return false;
+        const bound = toLatinDigits(val).trim();
+        if (!/^\d{4}\/\d{2}\/\d{2}$/.test(bound)) return true; // هنوز کامل تایپ نشده
+        return isFrom ? d >= bound : d <= bound;
+      }
       const cell = (row as any)[key];
       if (selectFields.has(key)) return (cell ?? '').toString() === val;
       return norm(cell).includes(norm(val));
@@ -412,7 +422,24 @@ export const RowsTable: React.FC<RowsTableProps> = ({ rows, colFilters, setColFi
                       style={{ top: h1 + h2, backgroundColor: '#070d1c' }}
                       className={`sticky z-10 p-1 ${i === s.fields.length - 1 ? 'border-l border-slate-800' : ''}`}
                     >
-                      {f.type === 'select' ? (
+                      {f.type === 'jalali-date' ? (
+                        <div className="space-y-1 min-w-[118px]">
+                          <JalaliDateInput
+                            value={colFilters[`${key}__from`] || ''}
+                            onChange={(v) => setColFilter(`${key}__from`, v)}
+                            placeholder="از تاریخ"
+                            fixedPopup
+                            className={`${cls} font-mono`}
+                          />
+                          <JalaliDateInput
+                            value={colFilters[`${key}__to`] || ''}
+                            onChange={(v) => setColFilter(`${key}__to`, v)}
+                            placeholder="تا تاریخ"
+                            fixedPopup
+                            className={`${cls} font-mono`}
+                          />
+                        </div>
+                      ) : f.type === 'select' ? (
                         <select value={colFilters[key] || ''} onChange={(e) => setColFilter(key, e.target.value)} className={cls}>
                           <option value="">همه</option>
                           {f.options?.map((o) => <option key={o} value={o}>{o}</option>)}
