@@ -316,6 +316,7 @@ export const DashboardView: React.FC = () => {
               <option value="B">B</option>
               <option value="C">C</option>
               <option value="D">D</option>
+              <option value="توقف">توقف</option>
             </select>
 
             {/* Purchase Executor */}

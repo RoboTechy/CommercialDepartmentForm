@@ -1,6 +1,6 @@
 // EXACT DATA MODEL MATCHING SQLite database (table `rows` and `audit_log`)
 
-export type PriorityLevel = 'A++' | 'A+' | 'A' | 'B' | 'C' | 'D';
+export type PriorityLevel = 'A++' | 'A+' | 'A' | 'B' | 'C' | 'D' | 'توقف';
 export type ItemType = 'استاندارد' | 'ساخت';
 export type RequesterDept = 'دفتر فنی' | 'عمران' | 'آی‌تی' | 'تأسیسات';
 export type PurchaseExecutor = 'سایت' | 'تهران' | 'برنا';

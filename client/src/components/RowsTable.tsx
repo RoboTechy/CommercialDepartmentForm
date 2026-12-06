@@ -31,6 +31,7 @@ function priorityClass(p: PriorityLevel) {
     case 'A+': return 'bg-rose-500/20 text-rose-300 border-rose-500/40 font-bold';
     case 'A': return 'bg-amber-500/20 text-amber-300 border-amber-500/40 font-semibold';
     case 'B': return 'bg-blue-500/20 text-blue-300 border-blue-500/40';
+    case 'توقف': return 'bg-slate-700/60 text-slate-300 border-slate-500/60 border-dashed';
     default: return 'bg-slate-800 text-slate-300 border-slate-700';
   }
 }

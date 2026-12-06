@@ -209,6 +209,7 @@ export const NewRequestView: React.FC = () => {
               <option value="B">B (متوسط)</option>
               <option value="C">C (عادی)</option>
               <option value="D">D (پروژه‌ای بلندمدت)</option>
+              <option value="توقف">توقف</option>
             </select>
           </div>
 

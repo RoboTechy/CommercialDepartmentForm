@@ -65,7 +65,7 @@ export const ManagementReportView: React.FC = () => {
   };
 
   // Priority Stats
-  const priorities = ['A++', 'A+', 'A', 'B', 'C', 'D'];
+  const priorities = ['A++', 'A+', 'A', 'B', 'C', 'D', 'توقف'];
   const completedRows = notCancelledReturned.filter(r => isRowComplete(r));
   const priorityStats = priorities.map(p => {
     const pRows = completedRows.filter(r => r.priority === p);

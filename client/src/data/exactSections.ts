@@ -44,7 +44,7 @@ export const sections: SectionDef[] = [
     fields: [
       { name: 'request_no', label: 'شماره درخواست کالا', type: 'text', required: true },
       { name: 'item_description', label: 'شرح کالا', type: 'textarea', required: true },
-      { name: 'priority', label: 'اولویت', type: 'select', options: ['A++', 'A+', 'A', 'B', 'C', 'D'], required: true },
+      { name: 'priority', label: 'اولویت', type: 'select', options: ['A++', 'A+', 'A', 'B', 'C', 'D', 'توقف'], required: true },
       { name: 'total_qty', label: 'تعداد کل', type: 'text', required: true },
       { name: 'unit', label: 'واحد', type: 'text', hint: 'مثلاً: عدد، کیلوگرم، لیتر، متر، بسته', required: true },
       { name: 'usage_location', label: 'محل مصرف', type: 'text', required: true },
