@@ -8,6 +8,7 @@ import {
 } from '../types';
 import { sections, findField } from '../data/exactSections';
 import { GROUPS } from '../config';
+import { groupsWithCap } from '../data/access';
 
 export interface StageDefinition {
   id: WorkflowStageId;
@@ -33,7 +34,7 @@ export const WORKFLOW_STAGES: StageDefinition[] = [
     borderColor: 'border-blue-500',
     description: 'مشخصات اولیه کالا، تعداد، محل مصرف و زمان تحویل به انبار کارفرما',
     ownerDepartment: 'دفتر فنی / عمران / آی‌تی / تأسیسات',
-    allowedGroups: [GROUPS.techOperator, GROUPS.civil, GROUPS.it, GROUPS.utility, GROUPS.techLead, GROUPS.admin],
+    get allowedGroups() { return [...groupsWithCap('requester'), GROUPS.techLead, GROUPS.admin]; },
   },
   {
     id: 'warehouse_review',
@@ -45,7 +46,7 @@ export const WORKFLOW_STAGES: StageDefinition[] = [
     borderColor: 'border-amber-500',
     description: 'بررسی موجودی انبار، تخصیص شماره درخواست خرید و تحویل به کارشناس',
     ownerDepartment: 'انبار کارفرما-1',
-    allowedGroups: [GROUPS.warehouse, GROUPS.admin],
+    get allowedGroups() { return [...groupsWithCap('edit_warehouse'), GROUPS.admin]; },
   },
   {
     id: 'commercial_rfq',
@@ -57,7 +58,7 @@ export const WORKFLOW_STAGES: StageDefinition[] = [
     borderColor: 'border-emerald-500',
     description: 'دریافت پیش‌فاکتورها، مقایسه قیمت و شرایط تحویل و تعیین مجری خرید',
     ownerDepartment: 'بازرگانی غدیر',
-    allowedGroups: [GROUPS.commercial, GROUPS.admin],
+    get allowedGroups() { return [...groupsWithCap('edit_commercial'), GROUPS.admin]; },
   },
   {
     id: 'financial_approval',
@@ -69,7 +70,7 @@ export const WORKFLOW_STAGES: StageDefinition[] = [
     borderColor: 'border-purple-500',
     description: 'امضای دیجیتال سرپرست فنی، رئیس بازرگانی، مدیر مالی و مدیرعامل',
     ownerDepartment: 'مدیریت و مالی',
-    allowedGroups: [GROUPS.finance, GROUPS.executive, GROUPS.techLead, GROUPS.admin],
+    get allowedGroups() { return [GROUPS.finance, GROUPS.executive, GROUPS.techLead, GROUPS.admin]; },
   },
   {
     id: 'final_dispatch',
@@ -81,7 +82,7 @@ export const WORKFLOW_STAGES: StageDefinition[] = [
     borderColor: 'border-cyan-500',
     description: 'ثبت شماره نامه رسمی، تاریخ ارسال و در پایان تاریخ ورود به کارخانه',
     ownerDepartment: 'انبار کارفرما-2',
-    allowedGroups: [GROUPS.warehouse, GROUPS.admin],
+    get allowedGroups() { return [...groupsWithCap('edit_warehouse'), GROUPS.admin]; },
   },
   {
     id: 'completed',
@@ -93,7 +94,7 @@ export const WORKFLOW_STAGES: StageDefinition[] = [
     borderColor: 'border-teal-500',
     description: 'کالا تحویل واحد متقاضی گردیده و پرونده مختومه شد',
     ownerDepartment: 'اتمام چرخه',
-    allowedGroups: [GROUPS.admin],
+    get allowedGroups() { return [GROUPS.admin]; },
   },
 ];
 

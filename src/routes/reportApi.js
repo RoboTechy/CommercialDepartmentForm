@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const ldap = require('../ldap');
 const config = require('../config');
+const access = require('../access');
 const store = require('../store');
 const { allFields } = require('../sections');
 const { todayJalaliDate } = require('../jalaali');
@@ -35,11 +36,11 @@ async function requireReportAccess(req, res, next) {
   try {
     let user;
     if (config.localAdmin.username && username === config.localAdmin.username && password === config.localAdmin.password) {
-      user = { username, groups: [config.ldap.groups.admin], isLocalAdmin: true };
+      user = { username, groups: [access.adminGroup()], isLocalAdmin: true };
     } else {
       user = await ldap.authenticate(username, password);
     }
-    const allowed = user.groups.includes(config.ldap.groups.admin) || user.groups.includes(config.ldap.groups.it);
+    const allowed = access.isAdminUser(user) || access.hasCap(user, 'reports_api');
     if (!allowed) {
       return res.status(403).json({ error: 'این حساب عضو گروه ادمین یا آی‌تی نیست - دسترسی به این API ندارد' });
     }

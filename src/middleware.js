@@ -1,4 +1,5 @@
 const config = require('./config');
+const access = require('./access');
 const { sections, findSection, requesterDepartments, incompleteSectionBefore } = require('./sections');
 
 function requireLogin(req, res, next) {
@@ -9,14 +10,14 @@ function requireLogin(req, res, next) {
 }
 
 function isAdmin(user) {
-  return user.groups.includes(config.ldap.groups.admin);
+  return access.isAdminUser({ groups: user.groups });
 }
 
 // دسترسی به گزارش‌های مدیریتی (/reports/management) - مثل بقیه‌ی مجوزها،
 // ادمین همیشه دسترسی دارد؛ در غیر این صورت فقط عضو گروه PRT-Management
 function isManagement(user) {
   if (isAdmin(user)) return true;
-  return user.groups.includes(config.ldap.groups.management);
+  return access.hasCap(user, 'view_management');
 }
 
 // ادمین محلی (break-glass): مستقل از LDAP، فقط برای مواقع قطعی ارتباط با
@@ -95,19 +96,19 @@ function canCancelRow(user, row) {
 // عودت به درخواست‌کننده: فقط انبار کارفرما (و ادمین) می‌تواند این وضعیت را ثبت/بردارد
 function canReturnToTechOffice(user) {
   if (isAdmin(user)) return true;
-  return user.groups.includes(config.ldap.groups.warehouse);
+  return access.hasCap(user, 'return_to_requester');
 }
 
 // عودت به انبار کارفرما: بازرگانی غدیر (و ادمین) درخواست را به انبار برمی‌گرداند؛
 // رفع نقص و لغو این عودت را انبار، بازرگانی یا ادمین می‌تواند انجام دهد
 function canReturnToWarehouse(user) {
   if (isAdmin(user)) return true;
-  return user.groups.includes(config.ldap.groups.commercial);
+  return access.hasCap(user, 'return_to_warehouse');
 }
 
 function canLiftWarehouseReturn(user) {
   if (isAdmin(user)) return true;
-  return user.groups.includes(config.ldap.groups.warehouse) || user.groups.includes(config.ldap.groups.commercial);
+  return access.hasCap(user, 'lift_warehouse_return');
 }
 
 module.exports = {

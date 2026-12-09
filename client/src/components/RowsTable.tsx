@@ -3,7 +3,6 @@ import { useExactDb } from '../context/ExactDatabaseContext';
 import { sections, isPaymentAuthWaived, FieldDef, SectionDef } from '../data/exactSections';
 import { DbRow, PriorityLevel } from '../types';
 import { JalaliDateInput } from './JalaliDateInput';
-import { GROUPS } from '../config';
 import { toLatinDigits, sanitizeFieldInput } from '../store/exactStore';
 import {
   ExternalLink, History, XCircle, RotateCcw, CheckCircle2, AlertTriangle, Trash2, AlertCircle, ChevronLeft, ChevronDown, Pencil,
@@ -86,7 +85,7 @@ interface RowsTableProps {
 
 export const RowsTable: React.FC<RowsTableProps> = ({ rows, colFilters, setColFilter, clearColFilters }) => {
   const {
-    currentUser, isAdmin, isLocalAdmin, canEditSectionForRow, canCancelRow, canReturnToTechOffice,
+    currentUser, isAdmin, isLocalAdmin, hasCap, canEditSectionForRow, canCancelRow, canReturnToTechOffice,
     updateSection, getRowHistory, quotationCount, notify, sectionLockReason, dataLoaded, setSelectedRowId, setActiveTab, setHistoryDrawerRowId, setCancelModalRowId,
     openReturnModal, canReturnToWarehouse, canLiftWarehouseReturn, uncancelRow, unreturnFromTechOffice, softDeleteRow,
   } = useExactDb();
@@ -96,11 +95,11 @@ export const RowsTable: React.FC<RowsTableProps> = ({ rows, colFilters, setColFi
   const defaultOpen = useMemo<string[]>(() => {
     if (!currentUser) return sections.map((s) => s.key);
     const mine = sections
-      .filter((s) => (Array.isArray(s.group) ? s.group : [s.group]).some((g) => currentUser.groups.includes(g)))
+      .filter((s) => Boolean(s.cap && hasCap(s.cap)))
       .map((s) => s.key);
     if (mine.length) return mine;
     // مدیریت (فقط گزارش): بخش درخواست‌کننده؛ ادمین/ناظر/بدون بخش: همه
-    if (currentUser.groups.includes(GROUPS.management) && !isAdmin) return ['tech_operator'];
+    if (hasCap('view_management') && !isAdmin) return ['tech_operator'];
     return sections.map((s) => s.key);
   }, [currentUser, isAdmin]);
 

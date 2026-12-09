@@ -13,6 +13,7 @@ import {
 import { sections, findSection, requesterDepartments, isPaymentAuthWaived } from '../data/exactSections';
 import { daysSinceJalali, daysBetweenJalali } from '../utils/exactJalaali';
 import { canUserApproveStep } from '../utils/workflowEngine';
+import { applyAccess, AccessInfo } from '../data/access';
 import {
   isFieldSetComplete,
   fieldsForCompletion,
@@ -91,6 +92,9 @@ interface ExactDatabaseContextType {
   isLocalAdmin: boolean;
   isManagement: boolean;
   canViewAuditLogs: boolean;
+  hasCap: (cap: string) => boolean;
+  accessInfo: AccessInfo | null;
+  updateAccess: (a?: AccessInfo) => void;
   canCreateRows: boolean;
   canEditSectionForRow: (row: DbRow, sectionKey: string) => boolean;
   // اگر بخشی به‌خاطر ناقص‌بودن بخش قبلی قفل است، دلیلش (وگرنه null)
@@ -155,6 +159,7 @@ interface MeResponse {
   user: UserSession;
   sessionExpiresAt: number | null;
   enforceSectionOrder?: boolean;
+  access?: AccessInfo;
 }
 
 interface DataResponse {
@@ -163,6 +168,7 @@ interface DataResponse {
   quotations: Quotation[];
   quotationCounts?: Record<string, number>;
   approvals: ApprovalRecord[];
+  access?: AccessInfo;
 }
 
 const POLL_MS = 30_000;
@@ -178,6 +184,9 @@ export const ExactDatabaseProvider: React.FC<{ children: ReactNode }> = ({ child
   const [quotationCounts, setQuotationCounts] = useState<Record<string, number>>({});
   const [approvals, setApprovals] = useState<ApprovalRecord[]>([]);
   const [me, setMe] = useState<MeResponse | null>(null);
+  // نقش‌ها/قابلیت‌های جاری؛ با هر دریافت داده (و ورود) تازه می‌شود تا تغییرات پنل مدیریت دسترسی بدون ورود دوباره اعمال شود
+  const [accessInfo, setAccessInfo] = useState<AccessInfo | null>(null);
+  const updateAccess = (a?: AccessInfo) => { if (!a) return; applyAccess(a); setAccessInfo(a); };
   const [booting, setBooting] = useState(true);
   const [dataLoaded, setDataLoaded] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -252,6 +261,7 @@ export const ExactDatabaseProvider: React.FC<{ children: ReactNode }> = ({ child
     setQuotations(d.quotations);
     setQuotationCounts(d.quotationCounts || {});
     setApprovals(d.approvals);
+    if (d.access) { applyAccess(d.access); setAccessInfo(d.access); }
     setDataLoaded(true);
   }, []);
 
@@ -271,6 +281,7 @@ export const ExactDatabaseProvider: React.FC<{ children: ReactNode }> = ({ child
     (async () => {
       try {
         const m = await api<MeResponse>('GET', '/auth/me');
+        updateAccess(m.access);
         setMe(m);
         await refresh();
       } catch {
@@ -326,17 +337,17 @@ export const ExactDatabaseProvider: React.FC<{ children: ReactNode }> = ({ child
 
   // Permission evaluations (معادل middleware.js سرویس اصلی)
   const isLocalAdmin = Boolean(currentUser && currentUser.isLocalAdmin);
-  const isAdmin = Boolean(currentUser && (currentUser.groups.includes(GROUPS.admin) || isLocalAdmin));
-  const isManagement = Boolean(currentUser && (isAdmin || currentUser.groups.includes(GROUPS.management)));
-  // صفحه‌ی «ردیابی رویدادها»: فقط ادمین‌ها و گروه آی‌تی (تاریخچه‌ی هر ردیف برای همه در دسترس است)
-  const canViewAuditLogs = Boolean(currentUser && (isAdmin || currentUser.groups.includes(GROUPS.it)));
-  const canReturnToTechOffice = Boolean(currentUser && (isAdmin || currentUser.groups.includes(GROUPS.warehouse)));
-  const canReturnToWarehouse = Boolean(currentUser && (isAdmin || currentUser.groups.includes(GROUPS.commercial)));
-  const canLiftWarehouseReturn = Boolean(currentUser && (isAdmin || currentUser.groups.includes(GROUPS.warehouse) || currentUser.groups.includes(GROUPS.commercial)));
+  const caps = new Set<string>((accessInfo || me?.access)?.caps ?? []);
+  const hasCap = (cap: string): boolean => caps.has(cap);
+  const isAdmin = Boolean(currentUser && (caps.has('admin') || isLocalAdmin));
+  const isManagement = Boolean(currentUser && (isAdmin || caps.has('view_management')));
+  // صفحه‌ی «ردیابی رویدادها»: ادمین‌ها و نقش‌های دارای قابلیت view_audit (تاریخچه‌ی هر ردیف برای همه در دسترس است)
+  const canViewAuditLogs = Boolean(currentUser && (isAdmin || caps.has('view_audit')));
+  const canReturnToTechOffice = Boolean(currentUser && (isAdmin || caps.has('return_to_requester')));
+  const canReturnToWarehouse = Boolean(currentUser && (isAdmin || caps.has('return_to_warehouse')));
+  const canLiftWarehouseReturn = Boolean(currentUser && (isAdmin || caps.has('lift_warehouse_return')));
 
-  const canCreateRows = Boolean(currentUser && (isAdmin || sections.some(s => s.canCreateRows && (
-    Array.isArray(s.group) ? s.group.some(g => currentUser.groups.includes(g)) : currentUser.groups.includes(s.group)
-  ))));
+  const canCreateRows = Boolean(currentUser && (isAdmin || caps.has('requester')));
 
   const canEditRequesterRow = (row: DbRow): boolean => {
     if (!currentUser) return false;
@@ -351,8 +362,7 @@ export const ExactDatabaseProvider: React.FC<{ children: ReactNode }> = ({ child
     const sec = findSection(sectionKey);
     if (!sec) return false;
     if (isAdmin) return true;
-    const groups = Array.isArray(sec.group) ? sec.group : [sec.group];
-    return groups.some((g) => currentUser.groups.includes(g));
+    return Boolean(sec.cap && caps.has(sec.cap));
   };
 
   // ترتیب بخش‌ها: تا بخش قبلی تکمیل نشده، بخش بعدی (جز ادمین) چیزی ثبت نمی‌کند (سرور هم همین را اعمال می‌کند)
@@ -389,6 +399,7 @@ export const ExactDatabaseProvider: React.FC<{ children: ReactNode }> = ({ child
     try {
       const m = await api<MeResponse>('POST', '/auth/login', { username: username.trim(), password });
       // اول فهرست را بگیر و بعد داشبورد را نشان بده؛ وگرنه چند ثانیه «ردیفی وجود ندارد» دیده می‌شود
+      updateAccess(m.access);
       await refreshData();
       setMe(m);
       setActiveTab('dashboard');
@@ -646,7 +657,7 @@ export const ExactDatabaseProvider: React.FC<{ children: ReactNode }> = ({ child
         activeTab, selectedRowId, filters, isLdapModalOpen, cancelModalRowId, returnModalRowId, returnModalTarget, openReturnModal, historyDrawerRowId,
         login, logout, sessionExpiresAt,
         setActiveTab, setSelectedRowId, setFilters, setIsLdapModalOpen, setCancelModalRowId, setReturnModalRowId, setHistoryDrawerRowId,
-        isAdmin, isLocalAdmin, isManagement, canViewAuditLogs, canCreateRows, canEditSectionForRow, sectionLockReason, canCancelRow, canReturnToTechOffice, canReturnToWarehouse, canLiftWarehouseReturn,
+        isAdmin, isLocalAdmin, isManagement, canViewAuditLogs, hasCap, accessInfo, updateAccess, canCreateRows, canEditSectionForRow, sectionLockReason, canCancelRow, canReturnToTechOffice, canReturnToWarehouse, canLiftWarehouseReturn,
         createRow, updateSection, finalizeDrafts, discardDraft, softDeleteRow, restoreRow,
         cancelRow, uncancelRow, returnToTechOffice, unreturnFromTechOffice,
         addVendor, updateVendor, deleteVendor, addQuotation, selectWinningQuotation, deleteQuotation, getRowQuotations,

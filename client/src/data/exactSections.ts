@@ -21,6 +21,8 @@ export interface SectionDef {
   title: string;
   color: 'tech_operator' | 'warehouse' | 'commercial' | 'accounting';
   group: string | string[];
+  // قابلیتی (از پنل مدیریت دسترسی) که ویرایش این بخش را مجاز می‌کند
+  cap?: string;
   canCreateRows: boolean;
   // بخش مستقل: خارج از ترتیب «تکمیل بخش قبلی» و از تکمیل‌شده/معطل‌مانده بودن ردیف
   independent?: boolean;
@@ -39,6 +41,7 @@ export const sections: SectionDef[] = [
     key: 'tech_operator',
     title: 'درخواست‌کننده',
     color: 'tech_operator',
+    cap: 'requester',
     group: requesterDepartments.map((d) => d.group),
     canCreateRows: true,
     fields: [
@@ -63,6 +66,7 @@ export const sections: SectionDef[] = [
     key: 'warehouse_1',
     title: 'انبار کارفرما',
     color: 'warehouse',
+    cap: 'edit_warehouse',
     group: GROUPS.warehouse,
     canCreateRows: false,
     fields: [
@@ -75,6 +79,7 @@ export const sections: SectionDef[] = [
     key: 'commercial',
     title: 'بازرگانی غدیر',
     color: 'commercial',
+    cap: 'edit_commercial',
     group: GROUPS.commercial,
     canCreateRows: false,
     fields: [
@@ -89,6 +94,7 @@ export const sections: SectionDef[] = [
     key: 'warehouse_2',
     title: 'انبار کارفرما',
     color: 'warehouse',
+    cap: 'edit_warehouse',
     group: GROUPS.warehouse,
     canCreateRows: false,
     fields: [
@@ -101,6 +107,7 @@ export const sections: SectionDef[] = [
     key: 'accounting',
     title: 'حسابداری',
     color: 'accounting',
+    cap: 'edit_accounting',
     group: GROUPS.accounting,
     canCreateRows: false,
     independent: true,

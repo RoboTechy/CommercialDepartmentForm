@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { ExactDatabaseProvider, useExactDb } from './context/ExactDatabaseContext';
 import { Header } from './components/Header';
 import { Sidebar } from './components/Sidebar';
+import { AdminAccessView } from './components/AdminAccessView';
 import { DashboardView } from './components/DashboardView';
 import { RowDetailView } from './components/RowDetailView';
 import { NewRequestView } from './components/NewRequestView';
@@ -40,6 +41,7 @@ const MainLayout: React.FC = () => {
     canCreateRows,
     isLocalAdmin,
     isManagement,
+    isAdmin,
     canViewAuditLogs,
     getDraftRows,
     booting,
@@ -88,6 +90,8 @@ const MainLayout: React.FC = () => {
         return isManagement ? <ManagementReportView /> : <DashboardView />;
       case 'deleted_rows':
         return isLocalAdmin ? <DeletedRowsView /> : <DashboardView />;
+      case 'admin_access':
+        return isAdmin ? <AdminAccessView /> : <DashboardView />;
       case 'audit_logs':
         return canViewAuditLogs ? <AuditLogsView /> : <DashboardView />;
       default:

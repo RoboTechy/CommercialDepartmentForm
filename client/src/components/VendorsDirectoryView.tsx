@@ -1,4 +1,3 @@
-import { GROUPS } from '../config';
 import React, { useState } from 'react';
 import { Vendor } from '../types';
 import { useExactDb } from '../context/ExactDatabaseContext';
@@ -20,9 +19,9 @@ import {
 } from 'lucide-react';
 
 export const VendorsDirectoryView: React.FC = () => {
-  const { vendors, addVendor, updateVendor, deleteVendor, quotations, isAdmin, currentUser } = useExactDb();
+  const { vendors, addVendor, updateVendor, deleteVendor, quotations, isAdmin, hasCap, currentUser } = useExactDb();
   // فقط بازرگانی غدیر و ادمین می‌توانند اطلاعات بانک تأمین‌کنندگان را ثبت/ویرایش/حذف کنند (سرور هم همین را اعمال می‌کند)
-  const canManageVendors = Boolean(isAdmin || (currentUser && currentUser.groups.includes(GROUPS.commercial)));
+  const canManageVendors = Boolean(isAdmin || hasCap('edit_commercial'));
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');

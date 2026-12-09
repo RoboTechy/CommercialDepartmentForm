@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const ldap = require('../ldap');
 const config = require('../config');
+const access = require('../access');
 
 router.get('/login', (req, res) => {
   if (req.session.user) return res.redirect('/');
@@ -22,7 +23,7 @@ router.post('/login', async (req, res) => {
       username: config.localAdmin.username,
       dn: null,
       displayName: `${config.localAdmin.username} (ادمین محلی)`,
-      groups: [config.ldap.groups.admin],
+      groups: [access.adminGroup()],
       isLocalAdmin: true,
     };
     return res.redirect('/');
@@ -34,7 +35,7 @@ router.post('/login', async (req, res) => {
     // فقط اعضای یکی از گروه‌های شناخته‌شده‌ی PRT اجازه‌ی ورود دارند (حتی اگر
     // رمز عبورشان در Active Directory درست باشد) - جلوگیری از دسترسی مشاهده
     // برای هر کاربر دامنه که عمداً به هیچ‌کدام از این گروه‌ها اضافه نشده
-    const allowedGroups = Object.values(config.ldap.groups);
+    const allowedGroups = access.allGroups();
     const hasAccess = user.groups.some((g) => allowedGroups.includes(g));
     if (!hasAccess) {
       req.flash('error', 'شما عضو هیچ‌کدام از گروه‌های مجاز این سرویس نیستید. با مدیر سیستم تماس بگیرید.');

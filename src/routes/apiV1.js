@@ -2,6 +2,7 @@ const express = require('express');
 const multer = require('multer');
 const router = express.Router();
 const config = require('../config');
+const access = require('../access');
 const db = require('../db');
 const store = require('../store');
 const ext = require('../extStore');
@@ -50,6 +51,14 @@ function sessionUser(req) {
   return req.session && req.session.user;
 }
 
+function accessInfoOf(user) {
+  return {
+    roles: access.getRoles().map((r) => ({ key: r.key, label: r.label, group: r.group, caps: r.caps })),
+    caps: access.userCaps(user),
+    requesterDepartments: access.requesterDepartments,
+  };
+}
+
 function meOf(user) {
   return {
     user: {
@@ -67,7 +76,10 @@ function meOf(user) {
       canReturnToTechOffice: canReturnToTechOffice(user),
       canReturnToWarehouse: canReturnToWarehouse(user),
       canLiftWarehouseReturn: canLiftWarehouseReturn(user),
+      canViewAudit: access.hasCap(user, 'view_audit'),
     },
+    // نقش‌ها و قابلیت‌های جاری (کلاینت از این برای محاسبه‌ی دسترسی‌ها و ساخت فهرست دپارتمان‌ها استفاده می‌کند)
+    access: accessInfoOf(user),
     overdueDays: config.overdueDays,
     enforceSectionOrder: config.enforceSectionOrder,
     sessionExpiresAt: user.loginAt ? user.loginAt + SESSION_MS : null,
@@ -93,14 +105,14 @@ router.post('/auth/login', async (req, res) => {
       username: config.localAdmin.username,
       dn: null,
       displayName: `${config.localAdmin.username} (ادمین محلی)`,
-      groups: [config.ldap.groups.admin],
+      groups: [access.adminGroup()],
       isLocalAdmin: true,
     });
   }
 
   try {
     const user = await ldap.authenticate(username, password);
-    const allowed = Object.values(config.ldap.groups);
+    const allowed = access.allGroups();
     if (!user.groups.some((g) => allowed.includes(g))) {
       return fail(res, 403, 'شما عضو هیچ‌کدام از گروه‌های مجاز این سرویس نیستید. با مدیر سیستم تماس بگیرید.');
     }
@@ -155,13 +167,37 @@ router.get('/data', (req, res) => {
     vendors: ext.listVendors(),
     quotations: seeQuotes ? allQuotes : [],
     quotationCounts,
+    access: accessInfoOf(user),
     approvals: ext.listApprovals().filter((a) => visibleIds.has(a.rowId)),
     serverTime: nowJalaliDateTime(),
   });
 });
 
+// ---------------- پنل مدیریت دسترسی (فقط ادمین) ----------------
+function requireAdminUser(req, res, next) {
+  const user = sessionUser(req);
+  if (!isAdmin(user) && !isLocalAdmin(user)) return fail(res, 403, 'فقط ادمین به پنل مدیریت دسترسی دسترسی دارد.');
+  next();
+}
+
+router.get('/admin/access', requireAdminUser, (req, res) => {
+  res.json({ ok: true, ...access.describe(), adminGroup: access.adminGroup() });
+});
+
+router.put('/admin/access', requireAdminUser, (req, res) => {
+  const result = access.save(req.body.roles, sessionUser(req).username);
+  if (result.error) return fail(res, 400, result.error);
+  res.json({ ok: true, ...access.describe(), adminGroup: access.adminGroup() });
+});
+
+router.post('/admin/access/reset', requireAdminUser, (req, res) => {
+  access.reset();
+  res.json({ ok: true, ...access.describe(), adminGroup: access.adminGroup() });
+});
+
 router.get('/audit-logs', (req, res) => {
   const user = sessionUser(req);
+  // تاریخچه‌ی هر ردیف/فیلد برای همه‌ی کاربران لازم است؛ فقط «صفحه‌ی ردیابی رویدادها» با قابلیت view_audit محدود می‌شود (سمت رابط)
   const visibleIds = new Set(
     db.all('SELECT id, published_at, created_by_username, deleted_at FROM rows').filter((r) => canSeeRow(user, r)).map((r) => r.id)
   );

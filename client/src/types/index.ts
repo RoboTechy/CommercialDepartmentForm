@@ -2,7 +2,8 @@
 
 export type PriorityLevel = 'A++' | 'A+' | 'A' | 'B' | 'C' | 'D' | 'توقف';
 export type ItemType = 'استاندارد' | 'ساخت';
-export type RequesterDept = 'دفتر فنی' | 'عمران' | 'آی‌تی' | 'تأسیسات';
+// دپارتمان‌های درخواست‌کننده پویا هستند (از نقش‌های دارای قابلیت «درخواست‌کننده» در پنل مدیریت دسترسی)
+export type RequesterDept = string;
 export type PurchaseExecutor = 'سایت' | 'تهران' | 'برنا';
 
 // Exact column structure of table `rows`
@@ -157,6 +158,7 @@ export interface UserSession {
 
 export type ActiveTab = 
   | 'dashboard'
+  | 'admin_access'
   | 'workflow_pipeline'
   | 'vendors'
   | 'new_request'

@@ -3,15 +3,17 @@ const config = require('./config');
 
 // منطق «گردش‌کار گسترده» سمت سرور (مرجع نهایی؛ فرانت‌اند فقط نمایش می‌دهد).
 // مراحل، گروه‌های مجاز و قواعد ارتقا دقیقاً معادل client/src/utils/workflowEngine.ts هستند.
-const G = config.ldap.groups;
+const access = require('./access');
+// نام گروه‌ها در لحظه‌ی استفاده از access.js خوانده می‌شود (ادمین می‌تواند از پنل تغییرشان دهد)
+const G = new Proxy({}, { get: (_, key) => access.groupFor(key) });
 
 const STAGES = [
-  { id: 'tech_request', allowedGroups: [G.techOperator, G.civil, G.it, G.utility, G.techLead, G.admin] },
-  { id: 'warehouse_review', allowedGroups: [G.warehouse, G.admin] },
-  { id: 'commercial_rfq', allowedGroups: [G.commercial, G.admin] },
-  { id: 'financial_approval', allowedGroups: [G.finance, G.executive, G.techLead, G.admin] },
-  { id: 'final_dispatch', allowedGroups: [G.warehouse, G.admin] },
-  { id: 'completed', allowedGroups: [G.admin] },
+  { id: 'tech_request', get allowedGroups() { return [...access.groupsWithCap('requester'), G.techLead, G.admin]; } },
+  { id: 'warehouse_review', get allowedGroups() { return [...access.groupsWithCap('edit_warehouse'), G.admin]; } },
+  { id: 'commercial_rfq', get allowedGroups() { return [...access.groupsWithCap('edit_commercial'), G.admin]; } },
+  { id: 'financial_approval', get allowedGroups() { return [G.finance, G.executive, G.techLead, G.admin]; } },
+  { id: 'final_dispatch', get allowedGroups() { return [...access.groupsWithCap('edit_warehouse'), G.admin]; } },
+  { id: 'completed', get allowedGroups() { return [G.admin]; } },
 ];
 
 // مجری خرید «تهران/برنا»: خرید توسط بازرگانی سایت انجام نمی‌شود، پس کار بازرگانی همین‌جا تمام است

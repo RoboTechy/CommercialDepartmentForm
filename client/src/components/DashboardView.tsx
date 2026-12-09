@@ -1,4 +1,5 @@
 import { ENABLE_EXTENDED_WORKFLOW } from '../config';
+import { requesterDepartments } from '../data/exactSections';
 import { exportRowsCsv } from '../utils/exportCsv';
 import { RowsTable, applyColumnFilters } from './RowsTable';
 import React from 'react';
@@ -297,10 +298,7 @@ export const DashboardView: React.FC = () => {
               className="px-3 py-2 text-xs bg-slate-950/70 border border-slate-700/80 text-slate-200 rounded-xl focus:outline-hidden focus:border-blue-500 cursor-pointer"
             >
               <option value="">همه دپارتمان‌ها</option>
-              <option value="دفتر فنی">دفتر فنی</option>
-              <option value="عمران">عمران</option>
-              <option value="آی‌تی">آی‌تی</option>
-              <option value="تأسیسات">تأسیسات</option>
+              {requesterDepartments.map((d) => <option key={d.label} value={d.label}>{d.label}</option>)}
             </select>
 
             {/* Priority */}

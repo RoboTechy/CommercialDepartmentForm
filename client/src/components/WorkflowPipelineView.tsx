@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { requesterDepartments } from '../data/exactSections';
 import { useExactDb } from '../context/ExactDatabaseContext';
 import { 
   WORKFLOW_STAGES, 
@@ -107,10 +108,7 @@ export const WorkflowPipelineView: React.FC = () => {
             className="bg-slate-800 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-slate-300 focus:outline-none focus:border-blue-500"
           >
             <option value="all">همه دپارتمان‌ها</option>
-            <option value="دفتر فنی">دفتر فنی</option>
-            <option value="عمران">عمران</option>
-            <option value="آی‌تی">آی‌تی</option>
-            <option value="تأسیسات">تأسیسات</option>
+            {requesterDepartments.map((d) => <option key={d.label} value={d.label}>{d.label}</option>)}
           </select>
         </div>
       </div>

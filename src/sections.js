@@ -1,4 +1,5 @@
 const config = require('./config');
+const access = require('./access');
 
 // تعریف بخش‌ها (بلوک‌های نمایشی) و ستون‌های هر بخش روی ردیف مشترک.
 // فقط درخواست‌کننده اجازه‌ی ایجاد ردیف جدید دارد (canCreateRows).
@@ -15,19 +16,16 @@ const config = require('./config');
 // می‌شود - نه در فرم ایجاد قابل انتخاب است و نه بعداً قابل ویرایش. هر کاربر
 // فقط می‌تواند ردیف‌های همین دپارتمان خودش را ویرایش/لغو کند (به
 // middleware.js -> canEditRequesterRow/canCancelRow مراجعه کنید).
-const requesterDepartments = [
-  { label: 'دفتر فنی', group: config.ldap.groups.techOperator },
-  { label: 'عمران', group: config.ldap.groups.civil },
-  { label: 'آی‌تی', group: config.ldap.groups.it },
-  { label: 'تأسیسات', group: config.ldap.groups.utility },
-];
+// (آرایه‌ی زنده: از نقش‌های دارای قابلیت «درخواست‌کننده» در access.js ساخته و به‌روز می‌شود)
+const requesterDepartments = access.requesterDepartments;
 
 const sections = [
   {
     key: 'tech_operator',
     title: 'درخواست‌کننده',
     color: 'tech_operator',
-    group: requesterDepartments.map((d) => d.group),
+    cap: 'requester',
+    get group() { return access.groupsWithCap('requester'); },
     canCreateRows: true,
     fields: [
       { name: 'request_no', label: 'شماره درخواست کالا', type: 'text', required: true },
@@ -42,7 +40,7 @@ const sections = [
         name: 'requester_dept',
         label: 'دپارتمان درخواست‌کننده',
         type: 'select',
-        options: requesterDepartments.map((d) => d.label),
+        get options() { return requesterDepartments.map((d) => d.label); },
         readOnly: true,
       },
     ],
@@ -51,7 +49,8 @@ const sections = [
     key: 'warehouse_1',
     title: 'انبار کارفرما',
     color: 'warehouse',
-    group: config.ldap.groups.warehouse,
+    cap: 'edit_warehouse',
+    get group() { return access.groupsWithCap('edit_warehouse'); },
     canCreateRows: false,
     fields: [
       { name: 'purchase_request_no', label: 'شماره درخواست خرید', type: 'text' },
@@ -63,7 +62,8 @@ const sections = [
     key: 'commercial',
     title: 'بازرگانی غدیر',
     color: 'commercial',
-    group: config.ldap.groups.commercial,
+    cap: 'edit_commercial',
+    get group() { return access.groupsWithCap('edit_commercial'); },
     canCreateRows: false,
     fields: [
       { name: 'referred_to_commercial_date', label: 'تاریخ ارجاع به بازرگانی', type: 'jalali-date' },
@@ -78,7 +78,8 @@ const sections = [
     key: 'warehouse_2',
     title: 'انبار کارفرما',
     color: 'warehouse',
-    group: config.ldap.groups.warehouse,
+    cap: 'edit_warehouse',
+    get group() { return access.groupsWithCap('edit_warehouse'); },
     canCreateRows: false,
     fields: [
       { name: 'letter_no', label: 'شماره نامه', type: 'text' },
@@ -92,7 +93,8 @@ const sections = [
     key: 'accounting',
     title: 'حسابداری',
     color: 'accounting',
-    group: config.ldap.groups.accounting,
+    cap: 'edit_accounting',
+    get group() { return access.groupsWithCap('edit_accounting'); },
     canCreateRows: false,
     independent: true,
     fields: [

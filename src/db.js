@@ -183,6 +183,10 @@ ${fieldColumns}
     CREATE INDEX IF NOT EXISTS idx_approvals_row ON approvals(row_id);
   `);
 
+  // تنظیمات سامانه (فعلاً: نگاشت نقش‌ها/گروه‌ها و سطح دسترسی - به src/access.js مراجعه کنید)
+  sqlDb.run(`CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)`);
+  require('./access').init({ all, run });
+
   // مهاجرت اولیه‌ی راه‌اندازی - برخلاف بقیه‌ی نوشتن‌ها، فوری و همزمان
   // ذخیره می‌شود (نه دسته‌ای) چون تاخیرش قابل‌قبول نیست
   persistNow();

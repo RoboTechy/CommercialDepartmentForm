@@ -141,10 +141,7 @@ export const DurationReportView: React.FC = () => {
               className="w-full p-2.5 text-xs bg-slate-950/80 border border-slate-700 rounded-xl text-slate-200 focus:outline-hidden focus:border-blue-500 cursor-pointer"
             >
               <option value="">همه دپارتمان‌ها</option>
-              <option value="دفتر فنی">دفتر فنی</option>
-              <option value="عمران">عمران</option>
-              <option value="آی‌تی">آی‌تی</option>
-              <option value="تأسیسات">تأسیسات</option>
+              {requesterDepartments.map((d) => <option key={d.label} value={d.label}>{d.label}</option>)}
             </select>
           </div>
 

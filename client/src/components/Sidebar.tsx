@@ -14,14 +14,16 @@ import {
   FileEdit,
   LogOut,
   ShieldCheck,
+  UserCog,
   Kanban,
   Building2
 } from 'lucide-react';
 import { requesterDepartments } from '../data/exactSections';
-import { GROUPS, ENABLE_EXTENDED_WORKFLOW } from '../config';
+import { ENABLE_EXTENDED_WORKFLOW } from '../config';
 
 export const Sidebar: React.FC<{ isOpen: boolean; onClose: () => void }> = ({ isOpen, onClose }) => {
   const { 
+    hasCap,
     activeTab, 
     setActiveTab, 
     setSelectedRowId, 
@@ -244,6 +246,22 @@ export const Sidebar: React.FC<{ isOpen: boolean; onClose: () => void }> = ({ is
           </button>
           )}
 
+          {isAdmin && (
+          <button
+            onClick={() => handleNav('admin_access')}
+            className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-medium transition-all ${
+              activeTab === 'admin_access'
+                ? 'bg-blue-600/20 text-blue-400 font-semibold border border-blue-500/30'
+                : 'text-slate-300 hover:text-white hover:bg-slate-800/60'
+            }`}
+          >
+            <div className="flex items-center gap-2.5">
+              <UserCog className="w-4 h-4 text-violet-400" />
+              <span>مدیریت گروه‌ها و دسترسی‌ها</span>
+            </div>
+          </button>
+          )}
+
           {isLocalAdmin && (
           <button
             onClick={() => handleNav('deleted_rows')}
@@ -285,11 +303,11 @@ export const Sidebar: React.FC<{ isOpen: boolean; onClose: () => void }> = ({ is
                     <span className="text-blue-400 font-semibold">مدیر ارشد: ویرایش تمامی بخش‌ها مجاز است.</span>
                   ) : userDept ? (
                     <span>دپارتمان درخواست‌کننده: <b>{userDept.label}</b> (ثبت و ویرایش درخواست‌های خود)</span>
-                  ) : currentUser.groups.includes(GROUPS.warehouse) ? (
+                  ) : hasCap('edit_warehouse') ? (
                     <span>انبار کارفرما: تکمیل فیلدهای انبار کارفرما-1 و انبار کارفرما-2 + عودت درخواست</span>
-                  ) : currentUser.groups.includes(GROUPS.accounting) ? (
+                  ) : hasCap('edit_accounting') ? (
                     <span>حسابداری: ثبت تاریخ پرداخت</span>
-                  ) : currentUser.groups.includes(GROUPS.commercial) ? (
+                  ) : hasCap('edit_commercial') ? (
                     <span>بازرگانی غدیر: ثبت ارجاع، مجری خرید، مجوز پرداخت + عودت به انبار</span>
                   ) : (
                     <span>فقط مشاهده اطلاعات</span>
